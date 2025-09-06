@@ -1,115 +1,44 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 
 const PlatformSelector = ({ selectedPlatforms, setSelectedPlatforms, content, media }) => {
   const [showPreview, setShowPreview] = useState(null);
 
-  // Get supported platforms from social media service
-  const getSupportedPlatforms = async () => {
-    try {
-      const { default: socialMediaService } = await import('../../../services/socialMediaApi');
-      return socialMediaService.getSupportedPlatforms();
-    } catch (error) {
-      console.error('Error getting supported platforms:', error);
-      return [];
-    }
-  };
+  // Import social media service to get platform data
+  const [platforms, setPlatforms] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const platforms = [
-    {
-      id: 'facebook',
-      name: 'Facebook',
-      icon: 'Facebook',
-      color: '#1877F2',
-      connected: true,
-      followers: '2.4K',
-      characterLimit: 63206
-    },
-    {
-      id: 'twitter',
-      name: 'X (Twitter)',
-      icon: 'Twitter',
-      color: '#1DA1F2',
-      connected: true,
-      followers: '1.8K',
-      characterLimit: 280
-    },
-    {
-      id: 'instagram',
-      name: 'Instagram',
-      icon: 'Instagram',
-      color: '#E4405F',
-      connected: true,
-      followers: '3.2K',
-      characterLimit: 2200
-    },
-    {
-      id: 'linkedin',
-      name: 'LinkedIn',
-      icon: 'Linkedin',
-      color: '#0A66C2',
-      connected: true,
-      followers: '892',
-      characterLimit: 3000
-    },
-    {
-      id: 'youtube',
-      name: 'YouTube',
-      icon: 'Youtube',
-      color: '#FF0000',
-      connected: true,
-      followers: '567',
-      characterLimit: 5000
-    },
-    {
-      id: 'gmb',
-      name: 'Google My Business',
-      icon: 'MapPin',
-      color: '#4285F4',
-      connected: true,
-      followers: '1.2K',
-      characterLimit: 1500
-    },
-    {
-      id: 'reddit',
-      name: 'Reddit',
-      icon: 'MessageCircle',
-      color: '#FF4500',
-      connected: true,
-      followers: '456',
-      characterLimit: 40000
-    },
-    {
-      id: 'telegram',
-      name: 'Telegram',
-      icon: 'Send',
-      color: '#0088CC',
-      connected: true,
-      followers: '345',
-      characterLimit: 4096
-    },
-    {
-      id: 'pinterest',
-      name: 'Pinterest',
-      icon: 'Image',
-      color: '#BD081C',
-      connected: false,
-      followers: '234',
-      characterLimit: 500
-    },
-    {
-      id: 'tiktok',
-      name: 'TikTok',
-      icon: 'Music',
-      color: '#000000',
-      connected: false,
-      followers: '4.1K',
-      characterLimit: 2200
-    }
-  ];
+  useEffect(() => {
+    const loadPlatforms = async () => {
+      try {
+        const { default: socialMediaService } = await import('../../../services/socialMediaApi');
+        const platformData = socialMediaService.getPlatformData();
+        setPlatforms(platformData);
+      } catch (error) {
+        console.error('Error loading platform data:', error);
+        // Fallback to empty array
+        setPlatforms([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadPlatforms();
+  }, []);
 
-  const connectedPlatforms = platforms?.filter(p => p?.connected);
+  const connectedPlatforms = platforms?.filter(p => p?.connected) || [];
+
+  if (loading) {
+    return (
+      <div className="bg-card rounded-lg border border-border p-6">
+        <div className="flex items-center justify-center py-8">
+          <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <span className="ml-2 text-sm text-muted-foreground">Loading platforms...</span>
+        </div>
+      </div>
+    );
+  }
 
   const togglePlatform = (platformId) => {
     setSelectedPlatforms(prev => 
