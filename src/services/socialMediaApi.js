@@ -32,6 +32,16 @@ class SocialMediaService {
       throw new Error('Social Media API not initialized. Please check your API key.');
     }
 
+    // Validate post data before sending
+    const validation = this.validatePostData(postData);
+    if (!validation.isValid) {
+      return {
+        success: false,
+        error: validation.errors.join('; '),
+        data: null
+      };
+    }
+
     try {
       const payload = {
         post: postData.content,
@@ -387,6 +397,114 @@ class SocialMediaService {
     return platformNames[platform] || platform;
   }
 
+  getPlatformData() {
+    return [
+      {
+        id: 'facebook',
+        name: 'Facebook',
+        icon: 'Facebook',
+        color: '#1877F2',
+        characterLimit: 63206,
+        connected: true,
+        followers: '2.4K'
+      },
+      {
+        id: 'twitter',
+        name: 'X (Twitter)',
+        icon: 'Twitter',
+        color: '#1DA1F2',
+        characterLimit: 280,
+        connected: true,
+        followers: '1.8K'
+      },
+      {
+        id: 'instagram',
+        name: 'Instagram',
+        icon: 'Instagram',
+        color: '#E4405F',
+        characterLimit: 2200,
+        connected: true,
+        followers: '3.2K'
+      },
+      {
+        id: 'linkedin',
+        name: 'LinkedIn',
+        icon: 'Linkedin',
+        color: '#0A66C2',
+        characterLimit: 3000,
+        connected: true,
+        followers: '892'
+      },
+      {
+        id: 'youtube',
+        name: 'YouTube',
+        icon: 'Youtube',
+        color: '#FF0000',
+        characterLimit: 5000,
+        connected: true,
+        followers: '567'
+      },
+      {
+        id: 'gmb',
+        name: 'Google My Business',
+        icon: 'MapPin',
+        color: '#4285F4',
+        characterLimit: 1500,
+        connected: true,
+        followers: '1.2K'
+      },
+      {
+        id: 'reddit',
+        name: 'Reddit',
+        icon: 'MessageCircle',
+        color: '#FF4500',
+        characterLimit: 40000,
+        connected: true,
+        followers: '456'
+      },
+      {
+        id: 'telegram',
+        name: 'Telegram',
+        icon: 'Send',
+        color: '#0088CC',
+        characterLimit: 4096,
+        connected: true,
+        followers: '345'
+      },
+      {
+        id: 'pinterest',
+        name: 'Pinterest',
+        icon: 'Image',
+        color: '#BD081C',
+        characterLimit: 500,
+        connected: false,
+        followers: '234'
+      },
+      {
+        id: 'tiktok',
+        name: 'TikTok',
+        icon: 'Music',
+        color: '#000000',
+        characterLimit: 2200,
+        connected: false,
+        followers: '4.1K'
+      }
+    ];
+  }
+
+  getPlatformById(platformId) {
+    return this.getPlatformData().find(platform => platform.id === platformId);
+  }
+
+  getConnectedPlatforms() {
+    return this.getPlatformData().filter(platform => platform.connected);
+  }
+
+  getPlatformCharacterLimit(platformId) {
+    const platform = this.getPlatformById(platformId);
+    return platform ? platform.characterLimit : null;
+  }
+
   validatePostData(postData) {
     const errors = [];
 
@@ -406,6 +524,15 @@ class SocialMediaService {
       if (invalidPlatforms.length > 0) {
         errors.push(`Invalid platforms: ${invalidPlatforms.join(', ')}`);
       }
+      
+      // Validate character limits per platform
+      postData.platforms.forEach(platformId => {
+        const characterLimit = this.getPlatformCharacterLimit(platformId);
+        if (characterLimit && postData.content.length > characterLimit) {
+          const displayName = this.getPlatformDisplayName(platformId);
+          errors.push(`Content exceeds ${displayName} character limit (${characterLimit})`);
+        }
+      });
     }
 
     if (postData.scheduleDate) {
