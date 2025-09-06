@@ -219,39 +219,154 @@ const Dashboard = () => {
   ]);
 
   useEffect(() => {
-    // Simulate loading
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
+    const loadDashboardData = async () => {
+      try {
+        // Import the social media service
+        const { default: socialMediaService } = await import('../../services/socialMediaApi');
+        
+        if (socialMediaService.isReady()) {
+          // Get recent posts history
+          const historyResponse = await socialMediaService.getHistory({ lastRecords: 20 });
+          
+          if (historyResponse.success && historyResponse.data) {
+            // Transform API data to our component format
+            const transformedPosts = historyResponse.data.map(post => ({
+              id: post.id,
+              content: post.post,
+              platforms: post.platforms || [],
+              status: post.status,
+              publishedAt: post.postTime,
+              thumbnail: post.media?.[0]?.url,
+              likes: post.analytics?.likes || 0,
+              comments: post.analytics?.comments || 0,
+              shares: post.analytics?.shares || 0,
+              views: post.analytics?.views || 0
+            }));
+            
+            setRecentPosts(transformedPosts);
+          }
+        }
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    // Start loading data
+    loadDashboardData();
   }, []);
 
   const handleRefreshData = async () => {
     setRefreshing(true);
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setRefreshing(false);
     
-    addNotification({
-      type: 'success',
-      title: 'Data Refreshed',
-      message: 'Dashboard data has been updated successfully.',
-      icon: 'RefreshCw'
-    });
+    try {
+      // Import the social media service
+      const { default: socialMediaService } = await import('../../services/socialMediaApi');
+      
+      if (socialMediaService.isReady()) {
+        // Get recent posts history
+        const historyResponse = await socialMediaService.getHistory({ lastRecords: 20 });
+        
+        if (historyResponse.success && historyResponse.data) {
+          // Transform API data to our component format
+          const transformedPosts = historyResponse.data.map(post => ({
+            id: post.id,
+            content: post.post,
+            platforms: post.platforms || [],
+            status: post.status,
+            publishedAt: post.postTime,
+            thumbnail: post.media?.[0]?.url,
+            likes: post.analytics?.likes || 0,
+            comments: post.analytics?.comments || 0,
+            shares: post.analytics?.shares || 0,
+            views: post.analytics?.views || 0
+          }));
+          
+          setRecentPosts(transformedPosts);
+          
+          addNotification({
+            type: 'success',
+            title: 'Data Refreshed',
+            message: 'Dashboard data has been updated successfully.',
+            icon: 'RefreshCw'
+          });
+        } else {
+          addNotification({
+            type: 'warning',
+            title: 'Refresh Warning',
+            message: 'Could not fetch latest data. Using cached information.',
+            icon: 'AlertTriangle'
+          });
+        }
+      } else {
+        addNotification({
+          type: 'warning',
+          title: 'API Not Ready',
+          message: 'Social Media API not configured. Using mock data.',
+          icon: 'AlertTriangle'
+        });
+      }
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+      addNotification({
+        type: 'error',
+        title: 'Refresh Failed',
+        message: 'Failed to refresh dashboard data.',
+        icon: 'XCircle'
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleEditPost = (postId) => {
     navigate(`/post-creation?edit=${postId}`);
   };
 
-  const handleDeletePost = (postId) => {
-    addNotification({
-      type: 'success',
-      title: 'Post Deleted',
-      message: 'Post has been successfully deleted from all platforms.',
-      icon: 'Trash2'
-    });
+  const handleDeletePost = async (postId) => {
+    try {
+      // Import the social media service
+      const { default: socialMediaService } = await import('../../services/socialMediaApi');
+      
+      if (socialMediaService.isReady()) {
+        const response = await socialMediaService.deletePost(postId);
+        
+        if (response.success) {
+          // Remove the post from the local state
+          setRecentPosts(prev => prev.filter(post => post.id !== postId));
+          
+          addNotification({
+            type: 'success',
+            title: 'Post Deleted',
+            message: 'Post has been successfully deleted from all platforms.',
+            icon: 'Trash2'
+          });
+        } else {
+          addNotification({
+            type: 'error',
+            title: 'Delete Failed',
+            message: response.error || 'Failed to delete the post. Please try again.',
+            icon: 'XCircle'
+          });
+        }
+      } else {
+        addNotification({
+          type: 'warning',
+          title: 'API Not Ready',
+          message: 'Cannot delete post. Social Media API not configured.',
+          icon: 'AlertTriangle'
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting post:', error);
+      addNotification({
+        type: 'error',
+        title: 'Delete Failed',
+        message: 'An error occurred while deleting the post.',
+        icon: 'XCircle'
+      });
+    }
   };
 
   const handleViewAnalytics = (postId) => {

@@ -65,46 +65,92 @@ const PostCreation = () => {
 
   const handlePublish = async (postData) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Import the social media service
+      const { default: socialMediaService } = await import('../../services/socialMediaApi');
       
-      if (postData?.schedulingType === 'immediate') {
+      // Check if API is ready
+      if (!socialMediaService.isReady()) {
         addNotification({
-          type: 'success',
-          title: 'Post Published!',
-          message: `Successfully published to ${postData?.selectedPlatforms?.length} platform${postData?.selectedPlatforms?.length !== 1 ? 's' : ''}.`,
-          icon: 'CheckCircle'
+          type: 'error',
+          title: 'API Not Ready',
+          message: 'Social Media API is not configured. Please check your API key.',
+          icon: 'XCircle'
         });
-        
-        // Reset form
-        setContent('');
-        setMedia([]);
-        setSelectedPlatforms([]);
-        setSchedulingType('immediate');
-        setScheduledDate('');
-        
-        // Navigate to dashboard after a delay
-        setTimeout(() => {
-          navigate('/dashboard');
-        }, 1500);
+        return;
+      }
+
+      // Prepare the post data for the API
+      const apiPostData = {
+        content: postData.content,
+        platforms: postData.selectedPlatforms,
+        mediaUrls: postData.media?.map(m => m.url).filter(Boolean),
+        ...(postData.schedulingType === 'scheduled' && postData.scheduledDate && {
+          scheduleDate: new Date(postData.scheduledDate).toISOString()
+        })
+      };
+
+      // Validate the post data
+      const validation = socialMediaService.validatePostData(apiPostData);
+      if (!validation.isValid) {
+        addNotification({
+          type: 'error',
+          title: 'Validation Failed',
+          message: validation.errors.join(', '),
+          icon: 'XCircle'
+        });
+        return;
+      }
+
+      // Create the post using the real API
+      const response = await socialMediaService.createPost(apiPostData);
+      
+      if (response.success) {
+        if (postData?.schedulingType === 'immediate') {
+          addNotification({
+            type: 'success',
+            title: 'Post Published!',
+            message: `Successfully published to ${postData?.selectedPlatforms?.length} platform${postData?.selectedPlatforms?.length !== 1 ? 's' : ''}.`,
+            icon: 'CheckCircle'
+          });
+          
+          // Reset form
+          setContent('');
+          setMedia([]);
+          setSelectedPlatforms([]);
+          setSchedulingType('immediate');
+          setScheduledDate('');
+          
+          // Navigate to dashboard after a delay
+          setTimeout(() => {
+            navigate('/dashboard');
+          }, 1500);
+        } else {
+          addNotification({
+            type: 'success',
+            title: 'Post Scheduled!',
+            message: `Post scheduled for ${new Date(postData.scheduledDate)?.toLocaleString()}.`,
+            icon: 'Calendar'
+          });
+          
+          // Navigate to scheduler
+          setTimeout(() => {
+            navigate('/content-scheduler');
+          }, 1500);
+        }
       } else {
         addNotification({
-          type: 'success',
-          title: 'Post Scheduled!',
-          message: `Post scheduled for ${new Date(postData.scheduledDate)?.toLocaleString()}.`,
-          icon: 'Calendar'
+          type: 'error',
+          title: 'Publishing Failed',
+          message: response.error || 'There was an error publishing your post. Please try again.',
+          icon: 'XCircle'
         });
-        
-        // Navigate to scheduler
-        setTimeout(() => {
-          navigate('/content-scheduler');
-        }, 1500);
       }
     } catch (error) {
+      console.error('Publishing error:', error);
       addNotification({
         type: 'error',
         title: 'Publishing Failed',
-        message: 'There was an error publishing your post. Please try again.',
+        message: error.message || 'There was an error publishing your post. Please try again.',
         icon: 'XCircle'
       });
     }

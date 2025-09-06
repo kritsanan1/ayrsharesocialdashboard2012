@@ -5,6 +5,17 @@ import Button from '../../../components/ui/Button';
 const PlatformSelector = ({ selectedPlatforms, setSelectedPlatforms, content, media }) => {
   const [showPreview, setShowPreview] = useState(null);
 
+  // Get supported platforms from social media service
+  const getSupportedPlatforms = async () => {
+    try {
+      const { default: socialMediaService } = await import('../../../services/socialMediaApi');
+      return socialMediaService.getSupportedPlatforms();
+    } catch (error) {
+      console.error('Error getting supported platforms:', error);
+      return [];
+    }
+  };
+
   const platforms = [
     {
       id: 'facebook',
@@ -17,7 +28,7 @@ const PlatformSelector = ({ selectedPlatforms, setSelectedPlatforms, content, me
     },
     {
       id: 'twitter',
-      name: 'Twitter',
+      name: 'X (Twitter)',
       icon: 'Twitter',
       color: '#1DA1F2',
       connected: true,
@@ -52,31 +63,13 @@ const PlatformSelector = ({ selectedPlatforms, setSelectedPlatforms, content, me
       characterLimit: 5000
     },
     {
-      id: 'tiktok',
-      name: 'TikTok',
-      icon: 'Music',
-      color: '#000000',
+      id: 'gmb',
+      name: 'Google My Business',
+      icon: 'MapPin',
+      color: '#4285F4',
       connected: true,
-      followers: '4.1K',
-      characterLimit: 2200
-    },
-    {
-      id: 'pinterest',
-      name: 'Pinterest',
-      icon: 'Image',
-      color: '#BD081C',
-      connected: false,
-      followers: '234',
-      characterLimit: 500
-    },
-    {
-      id: 'snapchat',
-      name: 'Snapchat',
-      icon: 'Camera',
-      color: '#FFFC00',
-      connected: true,
-      followers: '1.1K',
-      characterLimit: 250
+      followers: '1.2K',
+      characterLimit: 1500
     },
     {
       id: 'reddit',
@@ -88,15 +81,6 @@ const PlatformSelector = ({ selectedPlatforms, setSelectedPlatforms, content, me
       characterLimit: 40000
     },
     {
-      id: 'discord',
-      name: 'Discord',
-      icon: 'MessageSquare',
-      color: '#5865F2',
-      connected: true,
-      followers: '789',
-      characterLimit: 2000
-    },
-    {
       id: 'telegram',
       name: 'Telegram',
       icon: 'Send',
@@ -106,22 +90,22 @@ const PlatformSelector = ({ selectedPlatforms, setSelectedPlatforms, content, me
       characterLimit: 4096
     },
     {
-      id: 'whatsapp',
-      name: 'WhatsApp',
-      icon: 'MessageCircle',
-      color: '#25D366',
+      id: 'pinterest',
+      name: 'Pinterest',
+      icon: 'Image',
+      color: '#BD081C',
       connected: false,
-      followers: '123',
-      characterLimit: 65536
+      followers: '234',
+      characterLimit: 500
     },
     {
-      id: 'mastodon',
-      name: 'Mastodon',
-      icon: 'Globe',
-      color: '#6364FF',
-      connected: true,
-      followers: '89',
-      characterLimit: 500
+      id: 'tiktok',
+      name: 'TikTok',
+      icon: 'Music',
+      color: '#000000',
+      connected: false,
+      followers: '4.1K',
+      characterLimit: 2200
     }
   ];
 
