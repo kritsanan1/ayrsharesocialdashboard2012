@@ -15,7 +15,7 @@ const PublishActions = ({
   const [isSaving, setIsSaving] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
 
-  const validatePost = () => {
+  const validatePost = async () => {
     const errors = [];
 
     // Content validation
@@ -41,7 +41,7 @@ const PublishActions = ({
       }
     }
 
-    // Platform-specific validation
+    // Platform-specific validation using only supported platforms
     selectedPlatforms?.forEach(platformId => {
       const platformLimits = {
         twitter: 280,
@@ -51,32 +51,35 @@ const PublishActions = ({
         youtube: 5000,
         tiktok: 2200,
         pinterest: 500,
-        snapchat: 250,
         reddit: 40000,
-        discord: 2000,
         telegram: 4096,
-        whatsapp: 65536,
-        mastodon: 500
+        gmb: 1500  // Google My Business
       };
 
       const limit = platformLimits?.[platformId];
       if (limit && content?.length > limit) {
-        const platformNames = {
-          twitter: 'Twitter',
-          facebook: 'Facebook',
-          instagram: 'Instagram',
-          linkedin: 'LinkedIn',
-          youtube: 'YouTube',
-          tiktok: 'TikTok',
-          pinterest: 'Pinterest',
-          snapchat: 'Snapchat',
-          reddit: 'Reddit',
-          discord: 'Discord',
-          telegram: 'Telegram',
-          whatsapp: 'WhatsApp',
-          mastodon: 'Mastodon'
-        };
-        errors?.push(`Content exceeds ${platformNames?.[platformId]} character limit (${limit})`);
+        // Use dynamic import to get platform display name
+        import('../../../services/socialMediaApi').then(module => {
+          const socialMediaService = module.default;
+          const displayName = socialMediaService.getPlatformDisplayName(platformId);
+          errors?.push(`Content exceeds ${displayName} character limit (${limit})`);
+        }).catch(() => {
+          // Fallback to basic platform name if service unavailable
+          const platformNames = {
+            twitter: 'Twitter',
+            facebook: 'Facebook',
+            instagram: 'Instagram',
+            linkedin: 'LinkedIn',
+            youtube: 'YouTube',
+            tiktok: 'TikTok',
+            pinterest: 'Pinterest',
+            reddit: 'Reddit',
+            telegram: 'Telegram',
+            gmb: 'Google My Business'
+          };
+          const displayName = platformNames[platformId] || platformId;
+          errors?.push(`Content exceeds ${displayName} character limit (${limit})`);
+        });
       }
     });
 
@@ -85,7 +88,8 @@ const PublishActions = ({
   };
 
   const handlePublish = async () => {
-    if (!validatePost()) return;
+    const isValid = await validatePost();
+    if (!isValid) return;
 
     setIsPublishing(true);
     try {
@@ -145,12 +149,9 @@ const PublishActions = ({
       youtube: 567,
       tiktok: 4100,
       pinterest: 234,
-      snapchat: 1100,
       reddit: 456,
-      discord: 789,
       telegram: 345,
-      whatsapp: 123,
-      mastodon: 89
+      gmb: 1200  // Google My Business
     };
     return total + (platformReach?.[platformId] || 0);
   }, 0);
