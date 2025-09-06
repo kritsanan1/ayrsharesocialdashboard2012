@@ -41,30 +41,36 @@ const PublishActions = ({
       }
     }
 
-    // Platform-specific validation using only supported platforms
-    selectedPlatforms?.forEach(platformId => {
-      const platformLimits = {
-        twitter: 280,
-        facebook: 63206,
-        instagram: 2200,
-        linkedin: 3000,
-        youtube: 5000,
-        tiktok: 2200,
-        pinterest: 500,
-        reddit: 40000,
-        telegram: 4096,
-        gmb: 1500  // Google My Business
-      };
-
-      const limit = platformLimits?.[platformId];
-      if (limit && content?.length > limit) {
-        // Use dynamic import to get platform display name
-        import('../../../services/socialMediaApi').then(module => {
-          const socialMediaService = module.default;
+    // Platform-specific validation using centralized platform data
+    try {
+      const { default: socialMediaService } = await import('../../../services/socialMediaApi');
+      
+      selectedPlatforms?.forEach(platformId => {
+        const characterLimit = socialMediaService.getPlatformCharacterLimit(platformId);
+        if (characterLimit && content?.length > characterLimit) {
           const displayName = socialMediaService.getPlatformDisplayName(platformId);
-          errors?.push(`Content exceeds ${displayName} character limit (${limit})`);
-        }).catch(() => {
-          // Fallback to basic platform name if service unavailable
+          errors?.push(`Content exceeds ${displayName} character limit (${characterLimit})`);
+        }
+      });
+    } catch (error) {
+      console.error('Error validating platform limits:', error);
+      // Fallback validation if service fails
+      selectedPlatforms?.forEach(platformId => {
+        const platformLimits = {
+          twitter: 280,
+          facebook: 63206,
+          instagram: 2200,
+          linkedin: 3000,
+          youtube: 5000,
+          tiktok: 2200,
+          pinterest: 500,
+          reddit: 40000,
+          telegram: 4096,
+          gmb: 1500
+        };
+        
+        const limit = platformLimits?.[platformId];
+        if (limit && content?.length > limit) {
           const platformNames = {
             twitter: 'Twitter',
             facebook: 'Facebook',
@@ -79,9 +85,9 @@ const PublishActions = ({
           };
           const displayName = platformNames[platformId] || platformId;
           errors?.push(`Content exceeds ${displayName} character limit (${limit})`);
-        });
-      }
-    });
+        }
+      });
+    }
 
     setValidationErrors(errors);
     return errors?.length === 0;
@@ -141,6 +147,7 @@ const PublishActions = ({
   };
 
   const estimatedReach = selectedPlatforms?.reduce((total, platformId) => {
+    // Use mock follower counts for reach estimation
     const platformReach = {
       facebook: 2400,
       twitter: 1800,
@@ -151,7 +158,7 @@ const PublishActions = ({
       pinterest: 234,
       reddit: 456,
       telegram: 345,
-      gmb: 1200  // Google My Business
+      gmb: 1200
     };
     return total + (platformReach?.[platformId] || 0);
   }, 0);
